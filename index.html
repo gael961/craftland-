@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101114"><meta name="description" content="NØXEN — Central de consultas Free Fire e Craftland.">
+  <title>NØXEN | Free Fire Tools</title><link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="#"><span class="brand-mark">N</span><span><b>NØXEN</b><small>FREE FIRE TOOLS</small></span></a>
+    <div class="nav-label">PRINCIPAL</div>
+    <button class="nav active" data-page="home"><i>⌂</i> Visão geral</button>
+    <div class="nav-label">CRAFTLAND</div>
+    <button class="nav" data-page="map"><i>▦</i> Consultar mapa</button>
+    <button class="nav" data-page="creator"><i>♙</i> Perfil do criador</button>
+    <div class="nav-label">JOGADORES</div>
+    <button class="nav" data-page="account"><i>◎</i> Conta do jogador</button>
+    <button class="nav" data-page="stats"><i>▥</i> Estatísticas</button>
+    <button class="nav" data-page="wishlist"><i>◇</i> Lista de desejos</button>
+    <div class="nav-label">COMUNIDADE</div>
+    <button class="nav" data-page="guild"><i>⌘</i> Guilda</button>
+    <div class="nav-label">SISTEMA</div>
+    <button class="nav" data-page="history"><i>◷</i> Histórico</button>
+    <button class="nav" data-page="about"><i>ⓘ</i> Sobre / API</button>
+    <div class="sidebar-bottom"><span class="status-dot"></span><span>Interface online</span><small>v1.0.0</small></div>
+  </aside>
+  <main class="main">
+    <header class="topbar"><button class="mobile-menu" id="menuToggle">☰</button><div class="crumb">NØXEN <span>/</span> <b id="crumb">Visão geral</b></div><div class="top-right"><span class="region-chip">REGIÃO BR</span><span class="avatar">N</span></div></header>
+    <section class="content">
+      <div class="welcome"><div><div class="eyebrow">CENTRAL DE FERRAMENTAS</div><h1 id="pageTitle">Visão geral</h1><p id="pageSub">Consulte dados públicos do Free Fire em um só lugar.</p></div><div class="welcome-mark">NØXEN<span>FF</span></div></div>
+      <div id="pageContent"></div>
+      <footer> NØXEN não é afiliada à Garena. Dados fornecidos por API comunitária de terceiros. </footer>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+<script src="/app.js"></script>
+</body></html>

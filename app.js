@@ -1,0 +1,50 @@
+const $ = (s,root=document)=>root.querySelector(s);
+const content=$("#pageContent"), title=$("#pageTitle"), sub=$("#pageSub"), crumb=$("#crumb");
+const pages={
+ home:["Visão geral","Consulte dados públicos do Free Fire em um só lugar."],
+ map:["Consultar mapa","Pesquise detalhes de um mapa Craftland pelo código."],
+ creator:["Perfil do criador","Veja o perfil Craftland e os mapas publicados por um jogador."],
+ account:["Conta do jogador","Consulte os dados básicos de uma conta Free Fire."],
+ stats:["Estatísticas","Consulte estatísticas de partidas de um jogador."],
+ wishlist:["Lista de desejos","Veja os itens adicionados à lista de desejos da conta."],
+ guild:["Consultar guilda","Pesquise informações de uma guilda pelo ID."]
+};
+let historyItems=JSON.parse(localStorage.getItem("noxenHistory")||"[]");
+function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2800)}
+function nav(page){document.querySelectorAll(".nav").forEach(b=>b.classList.toggle("active",b.dataset.page===page));$("#sidebar").classList.remove("open");if(page==="history"){renderHistory();return}if(page==="about"){renderAbout();return}const p=pages[page]||pages.home;title.textContent=p[0];crumb.textContent=p[0];sub.textContent=p[1];renderPage(page)}
+document.querySelectorAll(".nav").forEach(b=>b.addEventListener("click",()=>nav(b.dataset.page)));
+$("#menuToggle").addEventListener("click",()=>$("#sidebar").classList.toggle("open"));
+function renderPage(page){
+ if(page==="home"){content.innerHTML=`<div class="grid"><div class="card stat"><div class="stat-top">CONSULTAS SALVAS <span class="stat-icon">◷</span></div><strong>${historyItems.length}</strong><small>Neste navegador</small></div><div class="card stat"><div class="stat-top">REGIÃO PADRÃO <span class="stat-icon">◎</span></div><strong>BR</strong><small>Brasil</small></div><div class="card stat"><div class="stat-top">FERRAMENTAS <span class="stat-icon">⌘</span></div><strong>06</strong><small>Endpoints documentados</small></div></div><div class="section-title">Acesso rápido</div><div class="tool-grid">${tool("▦","Consultar mapa","Nome, código, criador e configurações do mapa.","map")}${tool("♙","Perfil do criador","Mapas publicados e dados do perfil Craftland.","creator")}${tool("◎","Conta do jogador","Dados básicos, nível, patente e perfil.","account")}${tool("▥","Estatísticas","Partidas, vitórias, abates e desempenho.","stats")}${tool("◇","Lista de desejos","Itens salvos pelo jogador.","wishlist")}${tool("⌘","Guilda","Nível, membros e informações da guilda.","guild")}</div><div class="notice">A API é um serviço comunitário de terceiros. A disponibilidade, os limites e os campos retornados dependem do provedor.</div>`;return}
+ const configs={
+ map:{endpoint:"craftlandInfo",label:"Código do mapa",placeholder:"#L21J53",param:"map_code",desc:"Cole o código do mapa Craftland. A API pode exigir o código completo, não apenas o código curto compartilhado no jogo."},
+ creator:{endpoint:"craftlandProfile",label:"ID do criador (UID)",placeholder:"Ex.: 1633864660",param:"uid",desc:"Consulta o perfil Craftland pelo UID do criador."},
+ account:{endpoint:"account",label:"ID do jogador (UID)",placeholder:"Digite o UID",param:"uid",desc:"Consulta dados básicos da conta."},
+ stats:{endpoint:"playerstats",label:"ID do jogador (UID)",placeholder:"Digite o UID",param:"uid",desc:"Consulta estatísticas de partidas disponíveis."},
+ wishlist:{endpoint:"wishlistitems",label:"ID do jogador (UID)",placeholder:"Digite o UID",param:"uid",desc:"Consulta a lista de desejos da conta."},
+ guild:{endpoint:"guildInfo",label:"ID da guilda",placeholder:"Digite o ID da guilda",param:"guildID",desc:"Consulta informações públicas da guilda."}
+ };
+ const c=configs[page];content.innerHTML=`<div class="card form-card"><h2 class="form-title">${c.label}</h2><p class="form-desc">${c.desc}</p><form id="queryForm"><div class="field-grid"><div class="field"><label for="query">${c.label.toUpperCase()}</label><input id="query" name="query" placeholder="${c.placeholder}" required autocomplete="off" maxlength="100"></div><div class="field"><label for="region">REGIÃO</label><select id="region"><option value="BR" selected>Brasil (BR)</option><option>IND</option><option>SG</option><option>RU</option><option>ID</option><option>TW</option><option>US</option><option>VN</option><option>TH</option><option>ME</option><option>PK</option><option>CIS</option><option>BD</option></select></div></div><div class="actions"><button class="btn" id="submitBtn" type="submit">CONSULTAR →</button><button class="btn btn-secondary" type="reset">LIMPAR</button></div></form><div id="result" class="result"></div></div>`;
+ $("#queryForm").addEventListener("submit",e=>{e.preventDefault();runQuery(c,page)});
+}
+function tool(icon,name,desc,page){return `<button class="tool-card" data-go="${page}"><span class="ico">${icon}</span><b>${name}</b><small>${desc}</small></button>`}
+content.addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(b)nav(b.dataset.go)});
+function esc(s){return String(s??"—").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function flatten(obj,prefix="",out=[]){if(obj&&typeof obj==="object"&&!Array.isArray(obj)){for(const [k,v] of Object.entries(obj)){if(v&&typeof v==="object"){if(Array.isArray(v)){out.push([prefix?prefix+"."+k:k,JSON.stringify(v).slice(0,180)])}else flatten(v,prefix?prefix+"."+k:k,out)}else out.push([prefix?prefix+"."+k:k,v])}}else if(Array.isArray(obj)){obj.forEach((v,i)=>out.push([`${prefix}[${i}]`,typeof v==="object"?JSON.stringify(v):v]))}return out}
+async function runQuery(c,page){
+ const input=$("#query"), value=input.value.trim(), region=$("#region").value, btn=$("#submitBtn"), result=$("#result");
+ if(!value)return;btn.disabled=true;btn.textContent="CONSULTANDO...";result.innerHTML='<div class="empty">Conectando à API externa...</div>';
+ const params=new URLSearchParams({region,[c.param]:value});
+ try{
+  const res=await fetch(`/api/${c.endpoint}?${params.toString()}`);let json;try{json=await res.json()}catch{throw new Error("Resposta inválida recebida do backend.")}
+  if(!res.ok||!json.success)throw new Error(json.message||`Falha na consulta (HTTP ${res.status}).`);
+  const data=json.data;historyItems.unshift({page,label:pages[page][0],value,region,at:new Date().toISOString()});historyItems=historyItems.slice(0,30);localStorage.setItem("noxenHistory",JSON.stringify(historyItems));
+  const pairs=flatten(data).slice(0,80);
+  result.innerHTML=`<div class="result-head"><b>Resultado da consulta</b><span class="pill">API RESPONDEU</span></div><div class="result-grid">${pairs.slice(0,16).map(([k,v])=>`<div class="kv"><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join("")}</div><div class="section-title">JSON completo</div><pre class="json">${esc(JSON.stringify(data,null,2))}</pre><div class="actions"><button class="btn btn-secondary" id="copyJson">COPIAR JSON</button></div>`;
+  $("#copyJson").addEventListener("click",()=>navigator.clipboard.writeText(JSON.stringify(data,null,2)).then(()=>toast("JSON copiado!")).catch(()=>toast("Não foi possível copiar.")));
+ }catch(err){result.innerHTML=`<div class="notice error"><b>Não foi possível concluir a consulta.</b><br>${esc(err.message)}<br><br>Se for a primeira chamada, o serviço pode estar iniciando. Se persistir, o provedor pode estar indisponível ou o código/UID pode não ser aceito.</div>`}
+ finally{btn.disabled=false;btn.textContent="CONSULTAR →"}
+}
+function renderHistory(){title.textContent="Histórico";crumb.textContent="Histórico";sub.textContent="Consultas recentes salvas somente neste navegador.";content.innerHTML=`<div class="card"><div class="result-head"><b>Últimas consultas</b><button class="btn btn-secondary" id="clearHistory">LIMPAR HISTÓRICO</button></div>${historyItems.length?historyItems.map((h,i)=>`<div class="history-row"><div><b>${esc(h.label)}</b><small>${esc(h.value)} · Região ${esc(h.region)} · ${new Date(h.at).toLocaleString("pt-BR")}</small></div><button data-reopen="${i}">ABRIR</button></div>`).join(""):'<div class="empty">Nenhuma consulta realizada ainda.</div>'}</div>`;$("#clearHistory").onclick=()=>{historyItems=[];localStorage.removeItem("noxenHistory");renderHistory()};content.querySelectorAll("[data-reopen]").forEach(b=>b.onclick=()=>{const h=historyItems[+b.dataset.reopen];nav(h.page);setTimeout(()=>{const q=$("#query");if(q){q.value=h.value;$("#region").value=h.region}},0)})}
+function renderAbout(){title.textContent="Sobre / API";crumb.textContent="Sobre / API";sub.textContent="Informações técnicas e configuração da integração.";content.innerHTML=`<div class="card"><h2 class="form-title">Integração Free Fire</h2><p class="form-desc">Provedor comunitário documentado em PHUCLOC83/api-ff.</p><div class="notice">A integração usa Netlify Functions como proxy. O navegador chama /api/* e a função consulta o serviço externo. Nenhuma chave é exigida pela documentação consultada deste provedor.</div><div class="result-grid">${[["Base externa","free-ff-api-src-5plp.onrender.com"],["Cache do provedor","5 minutos (informado no README)"],["Região padrão","BR"],["Backend","Netlify Functions / Node.js"],["Segredo obrigatório","Nenhum documentado"]].map(([a,b])=>`<div class="kv"><small>${a}</small><b>${b}</b></div>`).join("")}</div><div class="section-title">Endpoints integrados</div><pre class="json">GET /api/v1/craftlandInfo?region=BR&map_code=...\nGET /api/v1/craftlandProfile?region=BR&uid=...\nGET /api/v1/account?region=BR&uid=...\nGET /api/v1/playerstats?region=BR&uid=...\nGET /api/v1/wishlistitems?region=BR&uid=...\nGET /api/v1/guildInfo?region=BR&guildID=...</pre><p class="form-desc">A documentação do provedor não mostra um campo de URL de capa no exemplo de CraftlandInfo. A interface exibe os campos que a API realmente retornar, sem inventar imagens.</p><p class="form-desc">Documentação: <a href="https://github.com/PHUCLOC83/api-ff" target="_blank" rel="noopener">GitHub PHUCLOC83/api-ff ↗</a></p></div>`}
+nav("home");

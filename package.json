@@ -1,0 +1,9 @@
+{
+  "name": "noxen-freefire-tools",
+  "version": "1.0.0",
+  "private": true,
+  "description": "N\u00d8XEN Free Fire Tools for Netlify",
+  "engines": {
+    "node": ">=18"
+  }
+}
